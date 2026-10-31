@@ -66,7 +66,7 @@
 - **host の DUT の制約**: Serial の接続は 1 プロセス 1 回だけ。そのため、host 向けのテストは 1 モジュール 1 テスト関数にしている(`kernel_interop` はシナリオを内部でループする)
 - **ESP32 の loopTask のスタック**: 8 KB。テストスケッチで大きなバッファをスタックに置かないこと(`core_pair` で一度落ちた)
 - **CH32 の参照先**: `~/dev_wch/ArduinoCore-CH32RV`。lwIP の設定は `libraries/Network/src/lwipopts.h`、TRNG は `cores/arduino/ch32rv_rng.h`
-- **CH32 の実機を使うとき**: ch32rv のセッション(ArduinoCore-CH32RV)に先に声をかける。使う間は `flock /home/mt/dev_oep/oep-bench/locks/bench.lock <コマンド>` でベンチ共通のロックを取り、始める前と終わった後に、ほかのセッション(dev_oep の "[oep]" など)へ知らせる。ほかのボードの probe や電源には触らない。ESP32 はほかに使う人がいない
+- **CH32 の実機を使うとき**: ch32rv のセッション(ArduinoCore-CH32RV)に先に声をかける。排他は pytest の機器ロック(Link の UART の tty)に任せ、OEP の `bench.lock` は取らない(OEP の道具専用。2026-10-31 に決まった)。始める前と終わった後に、ほかのセッション(dev_oep の "[oep]" など)へ知らせる。ほかのボードの probe や電源には触らない。ESP32 はほかに使う人がいない
 - **シリアルポート**: 今の PC では `/run/board-identify/by-id/<チップ>-<ID>` が固定名で使える(`ttyUSB*` / `ttyACM*` の番号は変わる)。`.env` もこの名前で書いている。CH32 は WCH-Link 経由で書き込み、同じポートで Serial が読める
 - **実行例**
   ```sh
