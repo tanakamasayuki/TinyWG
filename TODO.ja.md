@@ -32,7 +32,7 @@
 | PC → ESP32 / ESP32-S3 / CH32V307(`board_responder`) | ESP32 系は家庭用 AP 経由、CH32V307 は Ethernet。ハンドシェイク往復 94 / 100 / 106 ms、ping 約 3 / 3 / 1 ms、UDP echo 100 往復、ボードからの再ハンドシェイク、PSK、未登録の鍵の拒否 |
 | arduino-pico 6.3.1(Pico W / Pico 2 W) | ビルドのみ |
 | `CookieGuard` と受信のゼロコピー化を入れたあとの実機 | ESP32 と CH32V307 の `board_responder` 3 モードが通過(CH32V307 は lwIP のタイマーで回す `setOuterUdp()` も)。`CookieGuard` 自体は host と kernel_interop のみ |
-| CH32V307(ArduinoCore-CH32RV 0.4.0、96 MHz) | 実機で `smoke` / `crypto_vectors` / `core_pair` / `bench_crypto` / `board_responder`(Ethernet)通過(X25519 24 ms、レスポンダのハンドシェイク処理 103 ms) |
+| CH32V307(ArduinoCore-CH32RV 0.37.0、144 MHz) | 実機で `smoke` / `crypto_vectors` / `core_pair` / `bench_crypto` / `board_responder`(Ethernet)と長時間試験が通過(X25519 21 ms、レスポンダのハンドシェイク処理 86 ms) |
 
 ## 残っている作業
 
@@ -59,7 +59,7 @@
 - **コア**: 各 `sketch.yaml` のプロファイルで固定している。初回のビルド時に自動でダウンロードされる
   - esp32:esp32 3.3.12
   - lang-ship:host 1.7.1
-  - ch32-riscv-ug:ch32rv 0.4.0(ツールチェーンが約 400 MB)
+  - ch32-riscv-ug:ch32rv 0.37.0(ツールチェーンが約 400 MB)
   - rp2040:rp2040 6.3.1
 - **`tests/.env`**: git 管理外。`tests/.env.example` をコピーして、シリアルポートと Wi-Fi を書く。Wi-Fi は `build_config.toml` 経由で `WIFI_SSID` / `WIFI_PASSWORD` としてスケッチに渡る
 - **カーネル相互接続**: `unshare -rn uv run pytest kernel_interop pypeer_selftest` で動かす。root は不要。カーネルに WireGuard モジュール(`CONFIG_WIREGUARD`)が必要

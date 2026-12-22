@@ -30,7 +30,7 @@ Every target is assumed to **have lwIP**.
 |---|---|---|---|
 | ESP32 (arduino-esp32 3.3) | Wi-Fi / Ethernet | esp-lwip: with an OS, tcpip thread, `LWIP_TCPIP_CORE_LOCKING=y`, thread-safety checks | `IP_FORWARD` / `IP_NAPT` enabled |
 | RP2040 / RP2350 (arduino-pico 6.3) | CYW43 Wi-Fi / Ethernet | upstream lwIP, `NO_SYS=1`. The lwIP API is wrapped (`--wrap`) in a recursive mutex (`LWIPMutex`). In FreeRTOS mode requests go to a dedicated lwIP task | `IP_FORWARD` disabled, no NAPT |
-| CH32V (ArduinoCore-CH32RV 0.4, Network library) | built-in Ethernet / USB NIC (NCM) | lwIP 2.2.1, `NO_SYS=1`, raw API, run after `loop()` and inside `delay()`; lwIP ships with the Network library | `IP_FORWARD` disabled. TRNG only on V303/305/307/317, V407/467, H41x (not V208) |
+| CH32V (ArduinoCore-CH32RV 0.37, Network library) | built-in Ethernet / USB NIC (NCM) | lwIP 2.2.1, `NO_SYS=1`, raw API, run after `loop()` and inside `delay()`; lwIP ships with the Network library | `IP_FORWARD` disabled. TRNG only on V303/305/307/317, V407/467, H41x (not V208) |
 | host (lang-ship:host) | loopback | none (for tests) | `TinyWGUdp` only: checks of the engine and crypto, interop tests with the Linux kernel WireGuard |
 
 The smallest target chip is `TBD`.
@@ -147,7 +147,7 @@ Candidates for savings (decided by measurement): fewer peers or a smaller MTU, a
 
 ### 5.2 Measurements on hardware (2026-10-27, `tests/bench_crypto`, Arduino's default optimisation)
 
-| | ESP32 (D0WD-V3, 240 MHz) | ESP32-S3 (240 MHz) | CH32V307 (96 MHz, core default) |
+| | ESP32 (D0WD-V3, 240 MHz) | ESP32-S3 (240 MHz) | CH32V307 (96 MHz, the default of core 0.4.0 at the time) |
 |---|---|---|---|
 | One X25519 | 17.6 ms | 12.5 ms | 24.3 ms |
 | Handshake: create initiation (initiator) | 36.3 ms | 26.1 ms | 51.2 ms |
@@ -156,6 +156,8 @@ Candidates for savings (decided by measurement): fewer peers or a smaller MTU, a
 | ChaCha20-Poly1305 (1420 B) | 2.6 MB/s (0.53 ms/packet) | 3.5 MB/s (0.40 ms/packet) | 1.6 MB/s (0.86 ms/packet) |
 | BLAKE2s | 4.0 MB/s | 5.3 MB/s | 1.3 MB/s |
 | `sizeof(Device)` | 6,280 B | 6,280 B | 6,280 B |
+
+The CH32V307 measured again on core 0.37.0, which defaults to 144 MHz (2026-12-23): X25519 20.6 ms; handshake 44.0 ms to initiate, 85.7 ms to respond, 43.0 ms to complete; ChaCha20-Poly1305 2.3 MB/s (0.61 ms per packet); BLAKE2s 2.7 MB/s. `sizeof(Device)` is 4,792 B since the later RAM cuts (the same on ESP32).
 
 Two boards (`tests/board_pair`, ESP32 as SoftAP and server, S3 as client): handshake 171 ms (Wi-Fi round trips included), a 32 KB TCP echo through the tunnel at about 376 KiB/s both ways, no errors.
 

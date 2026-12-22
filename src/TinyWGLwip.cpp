@@ -28,7 +28,8 @@ static constexpr uint32_t kOuterPollMs = 1;
 
 // ESP32: the lwIP core lock. arduino-pico: the same recursive lock its lwIP
 // wrappers take (LWIPMutex has no state, so constructing and destroying one
-// is the lock and the unlock). CH32V: lwIP runs only from yield(), no lock.
+// is the lock and the unlock). CH32V: lwIP runs only in the sketch's own flow
+// (after loop() and inside delay()), never from an interrupt: no lock.
 #if defined(ARDUINO_ARCH_RP2040)
 static uint8_t lwipMutexStorage[sizeof(LWIPMutex)];
 #endif

@@ -30,7 +30,7 @@
 |---|---|---|---|
 | ESP32 (arduino-esp32 3.3) | Wi-Fi / Ethernet | esp-lwip。OS あり、tcpip スレッド、`LWIP_TCPIP_CORE_LOCKING=y`、スレッド安全性チェックあり | `IP_FORWARD` / `IP_NAPT` 有効 |
 | RP2040 / RP2350 (arduino-pico 6.3) | CYW43 Wi-Fi / Ethernet | 本家 lwIP、`NO_SYS=1`。lwIP の API は `--wrap` で再帰ミューテックス(`LWIPMutex`)に包まれる。FreeRTOS モードでは lwIP 専用タスクに要求を投げる方式 | `IP_FORWARD` 無効、NAPT なし |
-| CH32V (ArduinoCore-CH32RV 0.4、Network ライブラリ) | 内蔵 Ethernet / USB NIC(NCM) | lwIP 2.2.1、`NO_SYS=1`、raw API。`loop()` の後と `delay()` の中から駆動。lwIP は Network ライブラリに同梱 | `IP_FORWARD` 無効。TRNG は V303/305/307/317、V407/467、H41x のみ(V208 にはない) |
+| CH32V (ArduinoCore-CH32RV 0.37、Network ライブラリ) | 内蔵 Ethernet / USB NIC(NCM) | lwIP 2.2.1、`NO_SYS=1`、raw API。`loop()` の後と `delay()` の中から駆動。lwIP は Network ライブラリに同梱 | `IP_FORWARD` 無効。TRNG は V303/305/307/317、V407/467、H41x のみ(V208 にはない) |
 | host (lang-ship:host) | ループバック | なし(テスト用) | `TinyWGUdp` のみ。WG コアと暗号の検証、Linux カーネル WG との相互接続試験 |
 
 最小対象チップは `TBD(実測)`。
@@ -147,7 +147,7 @@ Flash の内訳(CH32V307): X25519(Monocypher)約 7.2 KB、エンジン約 6.5 KB
 
 ### 5.2 実機での計測(2026-10-27、`tests/bench_crypto`、Arduino 既定の最適化)
 
-| | ESP32(D0WD-V3、240 MHz) | ESP32-S3(240 MHz) | CH32V307(96 MHz、コアの既定) |
+| | ESP32(D0WD-V3、240 MHz) | ESP32-S3(240 MHz) | CH32V307(96 MHz、当時のコア 0.4.0 の既定) |
 |---|---|---|---|
 | X25519 1 回 | 17.6 ms | 12.5 ms | 24.3 ms |
 | ハンドシェイク: 開始メッセージ作成(イニシエータ) | 36.3 ms | 26.1 ms | 51.2 ms |
@@ -156,6 +156,8 @@ Flash の内訳(CH32V307): X25519(Monocypher)約 7.2 KB、エンジン約 6.5 KB
 | ChaCha20-Poly1305(1420 B) | 2.6 MB/s(0.53 ms/パケット) | 3.5 MB/s(0.40 ms/パケット) | 1.6 MB/s(0.86 ms/パケット) |
 | BLAKE2s | 4.0 MB/s | 5.3 MB/s | 1.3 MB/s |
 | `sizeof(Device)` | 6,280 B | 6,280 B | 6,280 B |
+
+CH32V307 をコア 0.37.0(既定が 144 MHz)で測りなおした値(2026-12-23): X25519 20.6 ms、ハンドシェイクは開始 44.0 ms / 応答 85.7 ms / 完了 43.0 ms、ChaCha20-Poly1305 2.3 MB/s(0.61 ms/パケット)、BLAKE2s 2.7 MB/s。`sizeof(Device)` は、その後の RAM の削減で 4,792 B(ESP32 も同じ)。
 
 実機 2 台(`tests/board_pair`、ESP32 が SoftAP + サーバー、S3 がクライアント): ハンドシェイク 171 ms(Wi-Fi の往復込み)、トンネル越しの TCP echo 32 KB を往復合計 約 376 KiB/s、エラーなし。
 

@@ -64,7 +64,7 @@ By default the library drives the outer I/O itself.
 | Core | Drives the outer side | Notes |
 |---|---|---|
 | ESP32 | A FreeRTOS task of its own (priority 2, every 1 ms) | The tunnel keeps going while `loop()` waits in a socket write or an MQTT connect. In exchange, the sketch must not use the same module at the same time (an `EthernetClient` outside the tunnel, say) |
-| CH32V | lwIP's timer (every 1 ms) | lwIP's timers run in `loop()`'s flow, so they run inside blocking calls too |
+| CH32V | lwIP's timer (every 1 ms) | lwIP's timers run in `loop()`'s flow, so they run inside blocking calls too. They run inside the sketch's own `delay()` as well: do not call `delay()` in the middle of an SPI transaction on the bus the module uses |
 | arduino-pico | `wg.update()` in `loop()` | Not driven automatically |
 
 When the sketch also uses the module directly, call `wg.setOuterUdp(&outer, true)` and `wg.update()` from `loop()`. Then the tunnel stops whenever `loop()` does. Calls that wait for the other side, such as a socket write, cannot be used (the ESP32's `WiFiClient::write()` waits up to 10 s for ACKs, and traffic jams meanwhile). `update()` is harmless to call in every mode.

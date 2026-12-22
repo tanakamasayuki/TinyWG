@@ -26,7 +26,7 @@
 typedef WiFiUDP EchoUDP;
 #else
 #include <Network.h>
-#include <ch32rv_registers.h>   // RESTART: the PFIC system reset
+#include <CH32RV.h>   // RESTART: CH32RV.restart()
 typedef NetworkUDP EchoUDP;
 #endif
 #include <TinyWG.h>
@@ -193,7 +193,7 @@ static void command(char *line)
 #if defined(ARDUINO_ARCH_ESP32)
         ESP.restart();
 #else
-        CH32RV_PFIC_CFGR = CH32RV_PFIC_KEY3 | CH32RV_PFIC_SYSRST;
+        CH32RV.restart();
 #endif
     } else if (strcmp(line, "STATS") == 0) {
         tinywg::Stats s = wg.stats();
