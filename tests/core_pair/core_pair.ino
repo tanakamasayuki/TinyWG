@@ -8,6 +8,7 @@
 #include <TinyWG.h>
 #include <tinywg/wg_crypto.h>
 #include <string.h>
+#include <memory>
 
 using namespace tinywg;
 
@@ -75,6 +76,22 @@ public:
 
 static Device g_dev[2];
 static Wire g_tr[2];
+
+// A scenario's own engine or wire lives on the heap until its block ends: all
+// of them static at once do not fit the ESP32's static RAM, and one is too big
+// for the loop stack.
+#define SCOPED(Type, name)                         \
+    std::unique_ptr<Type> name##Owner(new Type()); \
+    Type &name = *name##Owner
+
+// A clock that was set, the same on every board whatever its own says (an ESP32
+// starts at 1970). Every engine uses it but the rebooted A at the end, which has
+// to be behind.
+static void setClock(uint64_t *s, uint32_t *ns)
+{
+    *s = 1700000000u + g_now / 1000;
+    *ns = 0;
+}
 
 static void dropWire() { g_wireCount = 0; }
 
@@ -161,6 +178,7 @@ void setup()
         generatePrivateKey(priv[i]);
         derivePublicKey(pub[i], priv[i]);
         g_tr[i].self = i;
+        g_dev[i].setWallClock(setClock);
         EXPECT_TRUE("begin", g_dev[i].begin(priv[i], &g_tr[i]));
     }
     EXPECT_TRUE("public key", memcmp(g_dev[0].publicKey(), pub[0], 32) == 0);
@@ -278,9 +296,10 @@ void setup()
 
     // An unanswered initiation is retried every 5 s (+ jitter) for 90 s, then given up.
     {
-        static Device lone;
-        static Wire loneWire;
+        SCOPED(Device, lone);
+        SCOPED(Wire, loneWire);
         loneWire.self = 0;
+        lone.setWallClock(setClock);
         lone.begin(priv[0], &loneWire);
         lone.addPeer(pub[1]);
         lone.addAllowedIp(0, ipB, 32);
@@ -302,11 +321,12 @@ void setup()
 
     // A wrong preshared key never completes a handshake.
     {
-        static Device c;
-        static Wire cw;
+        SCOPED(Device, c);
+        SCOPED(Wire, cw);
         cw.self = 0;
         uint8_t wrong[32];
         generatePrivateKey(wrong);
+        c.setWallClock(setClock);
         c.begin(priv[0], &cw);
         c.addPeer(pub[1], wrong);
         c.addAllowedIp(0, ipB, 32);
@@ -329,9 +349,10 @@ void setup()
     // A cookie reply (a responder under load): the initiator opens it with the
     // responder's public key and sends mac2 = MAC(cookie, message) from then on.
     {
-        static Device ci;
-        static Wire ciw;
+        SCOPED(Device, ci);
+        SCOPED(Wire, ciw);
         ciw.self = 0;
+        ci.setWallClock(setClock);
         ci.begin(priv[0], &ciw);
         ci.addPeer(pub[1]);
         ci.addAllowedIp(0, ipB, 32);
@@ -368,8 +389,12 @@ void setup()
     // instead of an answer; the initiator's retransmission carries mac2 and is
     // answered, but not when it comes from another source port.
     {
-        static Device gr, i1, i2;
-        static Wire grw, i1w, i2w;
+        SCOPED(Device, gr);
+        SCOPED(Device, i1);
+        SCOPED(Device, i2);
+        SCOPED(Wire, grw);
+        SCOPED(Wire, i1w);
+        SCOPED(Wire, i2w);
         static tinywg::CookieGuard guard(1);
         uint8_t privG[32], pubG[32], priv1[32], pub1[32], priv2[32], pub2[32];
         generatePrivateKey(privG);
@@ -381,14 +406,17 @@ void setup()
         grw.self = 1;
         i1w.self = 0;
         i2w.self = 0;
+        gr.setWallClock(setClock);
         gr.begin(privG, &grw);
         gr.setHandshakeGuard(&guard);
         gr.addPeer(pub1);
         gr.addPeer(pub2);
         const Endpoint grEnd{{127, 0, 0, 1}, 2}, from1{{127, 0, 0, 1}, 101}, from2{{127, 0, 0, 1}, 102};
+        i1.setWallClock(setClock);
         i1.begin(priv1, &i1w);
         i1.addPeer(pubG);
         i1.setEndpoint(0, grEnd);
+        i2.setWallClock(setClock);
         i2.begin(priv2, &i2w);
         i2.addPeer(pubG);
         i2.setEndpoint(0, grEnd);
@@ -435,8 +463,10 @@ void setup()
     // The packet waiting for a handshake sits in the send buffer by default and
     // is lost when A sends to another peer meanwhile; a staging buffer keeps it.
     {
-        static Device c, d;
-        static Wire cw, dw;
+        SCOPED(Device, c);
+        SCOPED(Device, d);
+        SCOPED(Wire, cw);
+        SCOPED(Wire, dw);
         static const uint8_t ipC[4] = {10, 0, 0, 3}, ipD[4] = {10, 0, 0, 4};
         uint8_t privC[32], pubC[32], privD[32], pubD[32];
         generatePrivateKey(privC);
@@ -445,9 +475,11 @@ void setup()
         derivePublicKey(pubD, privD);
         cw.self = 1;
         dw.self = 1;
+        c.setWallClock(setClock);
         c.begin(privC, &cw);
         c.addPeer(pub[0]);
         c.addAllowedIp(0, ipA, 32);
+        d.setWallClock(setClock);
         d.begin(privD, &dw);
         d.addPeer(pub[0]);
         d.addAllowedIp(0, ipA, 32);
@@ -475,8 +507,8 @@ void setup()
     // timestamp while A's old session is active, and with setTimestampReset()
     // accepts it once A has been silent that long.
     {
-        static Device r;
-        static Wire rw;
+        SCOPED(Device, r);
+        SCOPED(Wire, rw);
         rw.self = 0;
         r.setWallClock([](uint64_t *s, uint32_t *ns) {
             *s = g_now / 1000;
